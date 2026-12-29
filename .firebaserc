@@ -1,0 +1,6 @@
+{
+  "projects": {
+    "default": "online-record-ztpdm",
+    "production": "online-record-ztpdm"
+  }
+}

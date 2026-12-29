@@ -1,0 +1,11 @@
+{
+  "apiKey": "AIzaSyAkFkM7rcHT1ja3xLmc5kWO8zACi0x9Pwg",
+  "appId": "1:1003757342016:web:1cb09cf1d7a31fc979fea5",
+  "authDomain": "online-record-ztpdm.firebaseapp.com",
+  "messagingSenderId": "1003757342016",
+  "projectId": "online-record-ztpdm",
+  "projectNumber": "1003757342016",
+  "storageBucket": "online-record-ztpdm.firebasestorage.app",
+  "version": "2",
+  "firestoreDatabaseId": "orbital-slingshot-db"
+}

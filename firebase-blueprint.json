@@ -1,0 +1,44 @@
+{
+  "entities": {
+    "LevelScore": {
+      "title": "Level Score",
+      "description": "Best public leaderboard score for an authenticated player on a specific orbital slingshot level (display name and score only, no email addresses).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the player who owns this score record.",
+          "maxLength": 128
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Public player display name (no email addresses).",
+          "maxLength": 40
+        },
+        "levelId": {
+          "type": "integer",
+          "description": "Handcrafted level index from 1 to 6."
+        },
+        "score": {
+          "type": "integer",
+          "description": "Best score achieved on this level (0 to 10000)."
+        },
+        "stars": {
+          "type": "integer",
+          "description": "Star rating achieved on this level (1 to 3)."
+        },
+        "updatedAt": {
+          "type": "string",
+          "description": "Firestore server timestamp when the best score was recorded."
+        }
+      },
+      "required": ["ownerId", "displayName", "levelId", "score", "stars", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/levelScores/{scoreId}": {
+      "schema": "LevelScore",
+      "description": "Public leaderboard entries storing each signed-in player's best score per level (document ID format: {uid}_L{levelId})."
+    }
+  }
+}

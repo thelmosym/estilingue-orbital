@@ -1,0 +1,72 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection /levelScores/{scoreId} (ID: "{uid}_L{levelId}")
+//   - ownerId: string (required, immutable, 1..128 chars, == request.auth.uid)
+//   - displayName: string (required, 1..40 chars, must not contain '@' — no email addresses)
+//   - levelId: int (required, immutable, 1..6)
+//   - score: int (required, 0..10000, non-decreasing on update)
+//   - stars: int (required, 1..3)
+//   - updatedAt: timestamp (required, == request.time)
+//
+// Access Matrix:
+// Collection /levelScores/{scoreId}:
+//   - get, list: public (requested public leaderboard with display name and score only, no PII/email)
+//   - create: authenticated owner only (ownerId == request.auth.uid, deterministic doc ID "{uid}_L{levelId}")
+//   - update: authenticated owner only (ownerId & levelId immutable, score >= previous score, mutable: displayName, score, stars, updatedAt)
+//   - delete: authenticated owner only (resource.data.ownerId == request.auth.uid)
+// All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidLevelScore(data) {
+      return data.keys().hasAll(['ownerId', 'displayName', 'levelId', 'score', 'stars', 'updatedAt'])
+        && data.keys().hasOnly(['ownerId', 'displayName', 'levelId', 'score', 'stars', 'updatedAt'])
+        && data.ownerId is string
+        && data.ownerId.size() >= 1
+        && data.ownerId.size() <= 128
+        && data.displayName is string
+        && data.displayName.size() >= 1
+        && data.displayName.size() <= 40
+        && !data.displayName.matches('.*@.*')
+        && data.levelId is int
+        && data.levelId >= 1
+        && data.levelId <= 6
+        && data.score is int
+        && data.score >= 0
+        && data.score <= 10000
+        && data.stars is int
+        && data.stars >= 1
+        && data.stars <= 3
+        && data.updatedAt is timestamp
+        && data.updatedAt == request.time;
+    }
+
+    match /levelScores/{scoreId} {
+      allow get, list: if true;
+
+      allow create: if isAuthenticated()
+        && isValidLevelScore(request.resource.data)
+        && request.resource.data.ownerId == request.auth.uid
+        && scoreId == request.auth.uid + '_L' + string(request.resource.data.levelId);
+
+      allow update: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid
+        && scoreId == request.auth.uid + '_L' + string(resource.data.levelId)
+        && areImmutableFieldsUnchanged(['ownerId', 'levelId'])
+        && isValidLevelScore(request.resource.data)
+        && request.resource.data.score >= resource.data.score;
+
+      allow delete: if isAuthenticated()
+        && resource.data.ownerId == request.auth.uid;
+    }
+  }
+}

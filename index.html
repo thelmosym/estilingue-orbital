@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Estilingue Orbital — Quebra-Cabeça Gravitacional</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;700&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Top HUD -->
+    <header class="hud-top">
+      <div class="brand">
+        <span class="brand-orb" aria-hidden="true"></span>
+        <div>
+          <h1 class="brand-title">Estilingue Orbital</h1>
+          <p class="brand-subtitle" id="level-subtitle">Fase 1 • Órbita Inaugural</p>
+        </div>
+      </div>
+
+      <nav class="level-strip" id="level-strip" aria-label="Seleção de fases">
+        <!-- Populated by main.js -->
+      </nav>
+
+      <div class="hud-actions">
+        <button type="button" class="btn btn-ghost" id="btn-sound" aria-label="Alternar som" title="Alternar som">
+          <span id="sound-icon" aria-hidden="true">🔊</span>
+        </button>
+        <button type="button" class="btn btn-ghost" id="btn-reset" title="Reiniciar fase (R)">
+          Reiniciar
+        </button>
+        <button type="button" class="btn btn-secondary" id="btn-leaderboard">
+          <span aria-hidden="true">🏆</span> Placar
+        </button>
+        <div class="auth-slot" id="auth-slot">
+          <button type="button" class="btn btn-primary" id="btn-signin">
+            Entrar com Google
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Alert / Auth Fallback Banner -->
+    <div id="status-banner" class="status-banner" role="alert" hidden>
+      <span id="status-banner-text"></span>
+      <a id="standalone-link" class="banner-link" href="#" target="_blank" rel="noopener noreferrer" hidden>
+        Abrir no Navegador para Entrar
+      </a>
+      <button type="button" class="banner-close" id="btn-close-banner" aria-label="Fechar aviso">×</button>
+    </div>
+
+    <!-- Main Interactive Canvas Stage -->
+    <main class="stage-wrap">
+      <canvas id="game-canvas" aria-label="Campo gravitacional do jogo Estilingue Orbital"></canvas>
+
+      <!-- Floating Telemetry Pill -->
+      <div class="telemetry-bar" aria-live="polite">
+        <div class="telemetry-item">
+          <span class="telemetry-label">Tentativa</span>
+          <strong class="telemetry-value" id="hud-attempts">1</strong>
+        </div>
+        <div class="telemetry-divider" aria-hidden="true"></div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Melhor na Fase</span>
+          <strong class="telemetry-value" id="hud-best">—</strong>
+        </div>
+        <div class="telemetry-divider" aria-hidden="true"></div>
+        <div class="telemetry-item">
+          <span class="telemetry-label">Estado</span>
+          <strong class="telemetry-value telemetry-accent" id="hud-status">Pronto para lançar</strong>
+        </div>
+      </div>
+
+      <!-- Bottom Hint -->
+      <div class="hint-pill" id="hint-pill">
+        Arraste a partir da sonda para mirar e solte para lançar • Tecla <kbd>R</kbd> reinicia
+      </div>
+
+      <!-- Victory Overlay Card -->
+      <section class="victory-overlay" id="victory-overlay" hidden aria-live="polite">
+        <div class="victory-card">
+          <p class="victory-kicker" id="victory-kicker">Fase 1 Concluída</p>
+          <h2 class="victory-title" id="victory-title">Farol Alcançado!</h2>
+
+          <div class="victory-stars" id="victory-stars" aria-label="Classificação por estrelas">
+            <span class="star" data-star="1">★</span>
+            <span class="star" data-star="2">★</span>
+            <span class="star" data-star="3">★</span>
+          </div>
+
+          <div class="score-breakdown">
+            <div class="score-row">
+              <span>Pontuação Total</span>
+              <strong class="score-total" id="victory-score">0</strong>
+            </div>
+            <div class="score-subgrid">
+              <div><span>Precisão</span><strong id="victory-attempt-bonus">+0</strong></div>
+              <div><span>Gravidade</span><strong id="victory-gravity-bonus">+0</strong></div>
+              <div><span>Eficiência</span><strong id="victory-fuel-bonus">+0</strong></div>
+            </div>
+          </div>
+
+          <p class="save-status" id="victory-save-status"></p>
+
+          <div class="victory-actions">
+            <button type="button" class="btn btn-primary" id="btn-save-signin" hidden>
+              Entrar com Google para Salvar
+            </button>
+            <button type="button" class="btn btn-secondary" id="btn-replay">
+              Jogar Novamente
+            </button>
+            <button type="button" class="btn btn-accent" id="btn-next-level">
+              Próxima Fase →
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Native Modal Dialog for Public Leaderboard (Modern Web Guidance) -->
+  <dialog id="leaderboard-dialog" class="modal-dialog" closedby="any" aria-labelledby="leaderboard-title">
+    <div class="modal-header">
+      <div>
+        <h1 id="leaderboard-title" class="modal-title">Placar Público</h1>
+        <p class="modal-subtitle">Melhores pontuações por fase — apenas nome de exibição e pontuação</p>
+      </div>
+      <form method="dialog">
+        <button type="submit" class="btn-icon-close" aria-label="Fechar placar" autofocus>×</button>
+      </form>
+    </div>
+
+    <div class="leaderboard-tabs" id="leaderboard-tabs" role="tablist" aria-label="Filtrar placar por fase">
+      <!-- Populated by main.js -->
+    </div>
+
+    <div class="leaderboard-body">
+      <div id="leaderboard-loading" class="leaderboard-state" hidden>Carregando placar...</div>
+      <div id="leaderboard-empty" class="leaderboard-state" hidden>
+        Nenhuma pontuação registrada nesta fase ainda. Seja o primeiro piloto a entrar no placar!
+      </div>
+      <table class="leaderboard-table" id="leaderboard-table" hidden>
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Piloto</th>
+            <th>Estrelas</th>
+            <th class="num">Pontuação</th>
+          </tr>
+        </thead>
+        <tbody id="leaderboard-tbody"></tbody>
+      </table>
+    </div>
+
+    <div class="modal-footer">
+      <span class="modal-note" id="leaderboard-auth-note">
+        Visitantes podem jogar e ver o placar livremente. Faça login com o Google para salvar seu recorde.
+      </span>
+      <div class="modal-footer-actions">
+        <button type="button" class="btn btn-ghost" id="btn-refresh-leaderboard">Atualizar</button>
+        <form method="dialog">
+          <button type="submit" class="btn btn-secondary">Fechar</button>
+        </form>
+      </div>
+    </div>
+  </dialog>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
